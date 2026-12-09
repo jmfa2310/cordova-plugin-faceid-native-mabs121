@@ -1,0 +1,92 @@
+FaceIDNative v1.1.8 - OutSystems continuous recognition integration
+
+JavaScript element inputs:
+- Threshold (Decimal)
+- MinGap (Decimal)
+
+Output:
+- ErrorMessage (Text)
+
+Use this code in FaceID_StartContinuous:
+
+$parameters.ErrorMessage = "";
+
+try {
+    if (!window.FaceIDNative ||
+        typeof window.FaceIDNative.captureAndMatchContinuous !== "function") {
+        $parameters.ErrorMessage =
+            "captureAndMatchContinuous is not available. Install FaceIDNative v1.1.8+.";
+        $resolve();
+        return;
+    }
+
+    var threshold = Number($parameters.Threshold);
+    var minGap = Number($parameters.MinGap);
+
+    if (!Number.isFinite(threshold) || threshold <= 0 || threshold > 1) {
+        threshold = 0.60;
+    }
+
+    if (!Number.isFinite(minGap) || minGap < 0 || minGap > 1) {
+        minGap = 0.03;
+    }
+
+    window.FaceIDNative.captureAndMatchContinuous(
+        threshold,
+        minGap,
+        function (result) {
+            if (result && result.sessionEnded) {
+                $resolve();
+                return;
+            }
+
+            var found = !!(result && result.found);
+            var employeeId = result && result.employeeId ? String(result.employeeId) : "";
+            var employeeName = result && result.employeeName ? String(result.employeeName) : "";
+            var durationMs = result && result.durationMs != null ? Number(result.durationMs) : 0;
+            var reason = result && result.reason ? String(result.reason) : "";
+
+            try {
+                var actionResult = $actions.FaceID_OnContinuousResult(
+                    found,
+                    employeeId,
+                    employeeName,
+                    durationMs,
+                    reason
+                );
+
+                if (actionResult && typeof actionResult.catch === "function") {
+                    actionResult.catch(function (err) {
+                        console.error("FaceID_OnContinuousResult failed", err);
+                    });
+                }
+            }
+            catch (actionError) {
+                console.error("FaceID continuous result handler failed", actionError);
+            }
+        },
+        function (error) {
+            if (typeof error === "string") {
+                $parameters.ErrorMessage = error;
+            }
+            else if (error && error.message) {
+                $parameters.ErrorMessage = String(error.message);
+            }
+            else {
+                try {
+                    $parameters.ErrorMessage = JSON.stringify(error);
+                }
+                catch (e) {
+                    $parameters.ErrorMessage = String(error);
+                }
+            }
+            $resolve();
+        }
+    );
+}
+catch (e) {
+    $parameters.ErrorMessage =
+        "JS ERROR: " +
+        (e && e.message ? e.message : String(e));
+    $resolve();
+}

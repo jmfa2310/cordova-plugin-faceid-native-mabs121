@@ -1,0 +1,28 @@
+FaceIDNative v1.1.4 - Timed Automatic Capture
+
+ALTERADO
+- Android: removido o desafio ativo de piscar + virar a cabeça.
+- Android: a contagem começa quando existe exatamente um rosto visível.
+- Android: mostra "Mantenha-se imóvel" e contagem 3, 2, 1.
+- Android: se o rosto desaparecer durante a contagem, a contagem reinicia.
+- Android: captura automaticamente ao terminar a contagem.
+- iOS: removidos controlos manuais da câmara para este fluxo.
+- iOS: mostra "Mantenha-se imóvel" e contagem 3, 2, 1.
+- iOS: captura automaticamente após a contagem.
+- Android/iOS: o resultado indica livenessMethod=NONE, livenessReason=DISABLED e captureMode=TIMED_3S.
+- Versão do plugin atualizada de 1.1.3 para 1.1.4.
+
+MANTIDO
+- PT2 protected templates.
+- Protection scopes/keys.
+- FaceNet 128D e preprocessamento/alinhamento existente.
+- setEmployees.
+- createDescriptor.
+- findBestMatch.
+- captureTemplate.
+- captureAndMatch.
+- threshold e minGap.
+- funcionamento offline.
+
+NOTA
+A captura temporizada não é active liveness/PAD. Sem blink/head-turn existe menor resistência a ataques de apresentação com fotografias/ecrãs.

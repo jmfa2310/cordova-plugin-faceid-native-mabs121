@@ -1,0 +1,12 @@
+FaceIDNative v1.1.6
+
+- Removed automatic 3-2-1 capture.
+- Added manual Capture button on Android and iOS.
+- Added continuous recognition action: captureAndMatchContinuous.
+- Continuous camera session stays open across multiple people and returns one callback per photo.
+- Shows native feedback after each result and rearms for the next capture.
+- Android live preview blocks capture when the main face is too small and displays a friendly move-closer message.
+- Primary central-face selection ignores smaller/off-centre detections, reducing false MULTIPLE_FACES errors caused by mirror/glass reflections.
+- Added the same primary-face selection to final Android and iOS image processing.
+- Preserved front/rear camera switching and persistent last-camera preference.
+- Preserved PT2 template protection, FaceNet processing, threshold and min-gap matching.

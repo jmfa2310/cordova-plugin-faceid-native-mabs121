@@ -1,0 +1,15 @@
+FaceIDNative v1.1.7
+
+Recognition distance tuning:
+- Android camera overlay minimum accepted face width: 18% -> 12%.
+- Android final face acceptance minimum width: 15% -> 12%.
+- Android final ML Kit detector minimum remains permissive at 10%, with the 12% quality gate applied after detection.
+- iOS final face acceptance minimum width: 15% -> 12%.
+
+Unchanged:
+- manual continuous capture session
+- capture feedback flow
+- front/rear camera switching and persisted preference
+- PT2 protected templates
+- offline 1:N matching
+- threshold/minGap behaviour

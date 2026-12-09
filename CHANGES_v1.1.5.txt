@@ -1,0 +1,26 @@
+FaceIDNative v1.1.5 - Camera Switch + Persistent Selection
+
+- Android:
+  - Added front/rear camera switch button to the CameraX overlay.
+  - Button displays the active camera: "Câmara: Frontal" or "Câmara: Traseira".
+  - Switching camera resets/restarts the 3-2-1 capture sequence.
+  - Last selected camera is persisted with SharedPreferences and reused on future captures.
+  - If the preferred camera is unavailable, the plugin automatically falls back to the available camera.
+  - Existing one-face detection and timed automatic capture behavior is preserved.
+
+- iOS:
+  - Added front/rear camera switch button to the native UIImagePickerController overlay.
+  - Button displays the active camera.
+  - Switching camera restarts the 3-2-1 countdown.
+  - Last selected camera is persisted with NSUserDefaults and reused on future captures.
+  - Falls back to an available camera if the saved camera is unavailable.
+
+- Unchanged:
+  - captureTemplate / captureAndMatch APIs.
+  - PT2 protected templates.
+  - FaceNet matching pipeline.
+  - Threshold / MinGap behavior.
+  - Timed 3-2-1 capture.
+  - Active liveness remains disabled in this branch.
+
+- Plugin version updated from 1.1.4 to 1.1.5.

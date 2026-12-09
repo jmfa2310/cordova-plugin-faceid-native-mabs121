@@ -1,0 +1,9 @@
+FaceIDNative v1.1.8
+
+- Green feedback for successful recognition.
+- Red feedback for unsuccessful recognition.
+- Feedback duration increased from 0.9s to 2.0s.
+- Capture button moved upward on Android and iOS.
+- Status message moved upward to preserve spacing above the capture button.
+- Recognition distance improvements from v1.1.7 retained.
+- Continuous capture, camera switching and PT2 matching unchanged.

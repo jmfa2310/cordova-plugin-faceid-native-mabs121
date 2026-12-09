@@ -1,0 +1,30 @@
+{
+  "name": "cordova-plugin-faceid-native",
+  "version": "1.1.9",
+  "description": "Offline protected FaceID for OutSystems O11 with PT2 templates, manual continuous capture, front/rear camera switching, persistent camera preference, primary-face filtering and local 1:N matching on Android and iOS.",
+  "cordova": {
+    "id": "com.company.faceidnative",
+    "platforms": [
+      "android",
+      "ios"
+    ]
+  },
+  "keywords": [
+    "ecosystem:cordova",
+    "cordova-android",
+    "cordova-ios",
+    "outsystems",
+    "face-recognition",
+    "offline",
+    "facenet",
+    "tensorflow-lite",
+    "cancelable-biometrics",
+    "protected-template",
+    "android-keystore",
+    "ios-keychain",
+    "gdpr",
+    "privacy",
+    "multi-tenant"
+  ],
+  "license": "MIT"
+}

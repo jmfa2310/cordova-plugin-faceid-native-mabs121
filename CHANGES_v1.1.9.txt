@@ -1,0 +1,6 @@
+FaceIDNative v1.1.9
+
+- MABS 12.1 fetch optimization.
+- Removed duplicate TensorFlow Lite model copies.
+- One shared src/shared/facenet.tflite is packaged for both Android and iOS.
+- Recognition logic and v1.1.8 UI behavior are unchanged.
