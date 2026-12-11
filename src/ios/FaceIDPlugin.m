@@ -1279,6 +1279,126 @@ static NSString * const kFaceIDCameraRear = @"rear";
                                     minGap:minGap];
 }
 
+- (void)showFeedback:(CDVInvokedUrlCommand *)command {
+    NSString *message =
+            [self argString:command.arguments index:0 fallback:@""];
+    BOOL registrationSuccess = NO;
+
+    if (command.arguments.count > 1) {
+        id value = command.arguments[1];
+        if ([value respondsToSelector:@selector(boolValue)]) {
+            registrationSuccess = [value boolValue];
+        }
+    }
+
+    double delayMs =
+            MAX(0.0, [self argDouble:command.arguments index:2 fallback:2000.0]);
+
+    UIImagePickerController *picker = self.picker;
+
+    if (!picker ||
+        self.pendingCaptureCallbackId.length == 0 ||
+        !self.pendingCaptureContinuous) {
+        [self sendError:@"CAMERA_NOT_OPEN"
+             callbackId:command.callbackId];
+        return;
+    }
+
+    dispatch_async(dispatch_get_main_queue(), ^{
+        UIColor *feedbackColor = registrationSuccess
+                ? [UIColor colorWithRed:46.0/255.0
+                                  green:125.0/255.0
+                                   blue:50.0/255.0
+                                  alpha:0.95]
+                : [UIColor colorWithRed:198.0/255.0
+                                  green:40.0/255.0
+                                   blue:40.0/255.0
+                                  alpha:0.95];
+
+        self.captureInstructionLabel.backgroundColor = feedbackColor;
+        self.captureStatusLabel.backgroundColor = feedbackColor;
+        self.captureInstructionLabel.textColor = [UIColor whiteColor];
+        self.captureStatusLabel.textColor = [UIColor whiteColor];
+
+        self.captureInstructionLabel.text =
+                message.length > 0
+                    ? message
+                    : (registrationSuccess
+                        ? @"Ponto registado com sucesso"
+                        : @"Registo não efetuado");
+
+        self.captureStatusLabel.text = registrationSuccess
+                ? @"Ponto registado com sucesso"
+                : @"Tente novamente";
+
+        dispatch_after(
+                dispatch_time(
+                        DISPATCH_TIME_NOW,
+                        (int64_t)((delayMs / 1000.0) * NSEC_PER_SEC)
+                ),
+                dispatch_get_main_queue(),
+                ^{
+                    if (self.picker == picker &&
+                        self.pendingCaptureCallbackId.length > 0) {
+                        [self rearmManualCaptureWithMessage:
+                              @"Posicione o rosto ao centro"];
+                    }
+                }
+        );
+    });
+
+    [self sendOK:@{@"success": @YES}
+      callbackId:command.callbackId];
+}
+
+- (void)confirmRegistration:(CDVInvokedUrlCommand *)command {
+    NSString *message =
+            [self argString:
+                    command.arguments
+                    index:0
+                    fallback:@"Já existe um registo há menos de uma hora. Pretende registar novo ponto na mesma?"];
+
+    UIImagePickerController *picker = self.picker;
+
+    if (!picker ||
+        self.pendingCaptureCallbackId.length == 0 ||
+        !self.pendingCaptureContinuous) {
+        [self sendError:@"CAMERA_NOT_OPEN"
+             callbackId:command.callbackId];
+        return;
+    }
+
+    dispatch_async(dispatch_get_main_queue(), ^{
+        UIAlertController *alert =
+                [UIAlertController
+                    alertControllerWithTitle:@"Confirmar registo"
+                    message:message
+                    preferredStyle:UIAlertControllerStyleAlert];
+
+        [alert addAction:
+            [UIAlertAction
+                actionWithTitle:@"Não"
+                style:UIAlertActionStyleCancel
+                handler:^(UIAlertAction *action) {
+                    [self sendOK:@{@"confirmed": @NO}
+                      callbackId:command.callbackId];
+                }]];
+
+        [alert addAction:
+            [UIAlertAction
+                actionWithTitle:@"Sim"
+                style:UIAlertActionStyleDefault
+                handler:^(UIAlertAction *action) {
+                    [self sendOK:@{@"confirmed": @YES}
+                      callbackId:command.callbackId];
+                }]];
+
+        [picker presentViewController:alert
+                             animated:YES
+                           completion:nil];
+    });
+}
+
 - (void)clearManualCaptureState {
     self.captureOverlayView = nil;
     self.captureInstructionLabel = nil;
@@ -1445,26 +1565,48 @@ static NSString * const kFaceIDCameraRear = @"rear";
             [self sendOK:manualResult callbackId:callbackId keepCallback:YES];
 
             dispatch_async(dispatch_get_main_queue(), ^{
-                UIColor *feedbackColor = found
-                        ? [UIColor colorWithRed:46.0/255.0 green:125.0/255.0 blue:50.0/255.0 alpha:0.95]
-                        : [UIColor colorWithRed:198.0/255.0 green:40.0/255.0 blue:40.0/255.0 alpha:0.95];
+                if (found) {
+                    UIColor *waitingColor =
+                            [UIColor colorWithRed:21.0/255.0
+                                          green:101.0/255.0
+                                           blue:192.0/255.0
+                                          alpha:0.95];
 
-                self.captureInstructionLabel.backgroundColor = feedbackColor;
-                self.captureStatusLabel.backgroundColor = feedbackColor;
-                self.captureInstructionLabel.textColor = [UIColor whiteColor];
-                self.captureStatusLabel.textColor = [UIColor whiteColor];
-                self.captureInstructionLabel.text = feedback;
-                self.captureStatusLabel.text = found
-                        ? @"Ponto registado com sucesso"
-                        : @"Tente novamente";
+                    self.captureInstructionLabel.backgroundColor = waitingColor;
+                    self.captureStatusLabel.backgroundColor = waitingColor;
+                    self.captureInstructionLabel.textColor = [UIColor whiteColor];
+                    self.captureStatusLabel.textColor = [UIColor whiteColor];
+                    self.captureInstructionLabel.text = feedback;
+                    self.captureStatusLabel.text = @"A validar registo…";
+                } else {
+                    UIColor *feedbackColor =
+                            [UIColor colorWithRed:198.0/255.0
+                                          green:40.0/255.0
+                                           blue:40.0/255.0
+                                          alpha:0.95];
 
-                dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.0 * NSEC_PER_SEC)),
-                               dispatch_get_main_queue(), ^{
-                    if (self.picker == picker &&
-                        self.pendingCaptureCallbackId.length > 0) {
-                        [self rearmManualCaptureWithMessage:@"Posicione o rosto ao centro"];
-                    }
-                });
+                    self.captureInstructionLabel.backgroundColor = feedbackColor;
+                    self.captureStatusLabel.backgroundColor = feedbackColor;
+                    self.captureInstructionLabel.textColor = [UIColor whiteColor];
+                    self.captureStatusLabel.textColor = [UIColor whiteColor];
+                    self.captureInstructionLabel.text = feedback;
+                    self.captureStatusLabel.text = @"Tente novamente";
+
+                    dispatch_after(
+                            dispatch_time(
+                                    DISPATCH_TIME_NOW,
+                                    (int64_t)(2.0 * NSEC_PER_SEC)
+                            ),
+                            dispatch_get_main_queue(),
+                            ^{
+                                if (self.picker == picker &&
+                                    self.pendingCaptureCallbackId.length > 0) {
+                                    [self rearmManualCaptureWithMessage:
+                                          @"Posicione o rosto ao centro"];
+                                }
+                            }
+                    );
+                }
             });
             return;
         }
