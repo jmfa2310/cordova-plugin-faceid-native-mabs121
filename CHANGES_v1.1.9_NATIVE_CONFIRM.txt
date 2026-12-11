@@ -1,0 +1,10 @@
+FaceID Native v1.1.9 - MABS 12.1
+
+- Lightweight repository keeps one shared facenet.tflite model.
+- Native camera waits for the real OutSystems point-registration result.
+- Added showFeedback(message, success, delayMs).
+- Added confirmRegistration(message) with native Sim/Não confirmation.
+- If the point is within one hour, OutSystems can ask for confirmation without closing the camera.
+- Choosing Sim reuses the already recognized WorkerId and retries registration with bypass enabled.
+- Choosing Não does not register a new point and rearms the same camera.
+- Android and iOS supported.
