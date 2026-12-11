@@ -132,6 +132,40 @@ exports.captureAndMatchContinuous = function (
     );
 };
 
+exports.showFeedback = function (
+    message,
+    registrationSuccess,
+    delayMs,
+    success,
+    error
+) {
+    exec(
+        success,
+        error,
+        SERVICE,
+        'showFeedback',
+        [
+            message || '',
+            !!registrationSuccess,
+            typeof delayMs === 'number' ? delayMs : 2000
+        ]
+    );
+};
+
+exports.confirmRegistration = function (
+    message,
+    success,
+    error
+) {
+    exec(
+        success,
+        error,
+        SERVICE,
+        'confirmRegistration',
+        [message || 'Já existe um registo há menos de uma hora. Pretende registar novo ponto na mesma?']
+    );
+};
+
 exports.clearEmployees = function (success, error) {
     exec(success, error, SERVICE, 'clearEmployees', []);
 };
