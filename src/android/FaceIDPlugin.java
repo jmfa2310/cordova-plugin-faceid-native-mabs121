@@ -1,6 +1,7 @@
 package com.company.faceidnative;
 
 import android.Manifest;
+import android.app.AlertDialog;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -236,6 +237,85 @@ public class FaceIDPlugin extends CordovaPlugin {
                         minGap,
                         callbackContext
                 );
+
+                return true;
+            }
+
+            case "showFeedback": {
+                final String message = args.optString(0, "");
+                final boolean registrationSuccess = args.optBoolean(1, false);
+                final long delayMs = Math.max(0L, args.optLong(2, 2000L));
+
+                if (cameraOverlay == null) {
+                    callbackContext.error("CAMERA_NOT_OPEN");
+                    return true;
+                }
+
+                cameraOverlay.showResultAndRearm(
+                        message,
+                        registrationSuccess,
+                        delayMs
+                );
+
+                JSONObject result = new JSONObject();
+                result.put("success", true);
+                callbackContext.success(result);
+                return true;
+            }
+
+            case "confirmRegistration": {
+                final String message = args.optString(
+                        0,
+                        "Já existe um registo há menos de uma hora. Pretende registar novo ponto na mesma?"
+                );
+
+                if (cameraOverlay == null) {
+                    callbackContext.error("CAMERA_NOT_OPEN");
+                    return true;
+                }
+
+                cordova.getActivity().runOnUiThread(() -> {
+                    try {
+                        AlertDialog dialog =
+                                new AlertDialog.Builder(cordova.getActivity())
+                                        .setTitle("Confirmar registo")
+                                        .setMessage(message)
+                                        .setNegativeButton(
+                                                "Não",
+                                                (d, which) -> {
+                                                    try {
+                                                        JSONObject result = new JSONObject();
+                                                        result.put("confirmed", false);
+                                                        callbackContext.success(result);
+                                                    } catch (JSONException e) {
+                                                        callbackContext.error(safeMessage(e));
+                                                    }
+                                                }
+                                        )
+                                        .setPositiveButton(
+                                                "Sim",
+                                                (d, which) -> {
+                                                    try {
+                                                        JSONObject result = new JSONObject();
+                                                        result.put("confirmed", true);
+                                                        callbackContext.success(result);
+                                                    } catch (JSONException e) {
+                                                        callbackContext.error(safeMessage(e));
+                                                    }
+                                                }
+                                        )
+                                        .create();
+
+                        dialog.setCancelable(false);
+                        dialog.setCanceledOnTouchOutside(false);
+                        dialog.show();
+
+                    } catch (Exception e) {
+                        callbackContext.error(
+                                "CONFIRM_DIALOG_FAILED: " + safeMessage(e)
+                        );
+                    }
+                });
 
                 return true;
             }
@@ -1079,11 +1159,17 @@ public class FaceIDPlugin extends CordovaPlugin {
                             : "Não reconhecido";
 
                     if (cameraOverlay != null) {
-                        cameraOverlay.showResultAndRearm(
-                                feedback,
-                                found,
-                                2000L
-                        );
+                        if (found) {
+                            cameraOverlay.showWaitingForExternalResult(
+                                    feedback
+                            );
+                        } else {
+                            cameraOverlay.showResultAndRearm(
+                                    feedback,
+                                    false,
+                                    2000L
+                            );
+                        }
                     }
 
                     PluginResult pluginResult =
