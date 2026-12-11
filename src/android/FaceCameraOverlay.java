@@ -715,6 +715,39 @@ public final class FaceCameraOverlay implements LifecycleOwner {
         );
     }
 
+    public void showWaitingForExternalResult(String message) {
+        activity.runOnUiThread(() -> {
+            if (closed) {
+                return;
+            }
+
+            waitingForResult = true;
+            captureInProgress = false;
+            faceReady = false;
+            setCaptureEnabled(false);
+            setSwitchEnabled(false);
+
+            int waitingColor = Color.rgb(21, 101, 192);
+
+            if (instructionView != null) {
+                instructionView.setBackgroundColor(waitingColor);
+                instructionView.setTextColor(Color.WHITE);
+            }
+
+            if (statusView != null) {
+                statusView.setBackgroundColor(waitingColor);
+                statusView.setTextColor(Color.WHITE);
+            }
+
+            updateInstruction(
+                    message == null || message.trim().isEmpty()
+                            ? "Reconhecido"
+                            : message
+            );
+            updateStatus("A validar registo…");
+        });
+    }
+
     public void showResultAndRearm(
             String message,
             boolean success,
