@@ -166,6 +166,10 @@ exports.confirmRegistration = function (
     );
 };
 
+exports.closeCamera = function (success, error) {
+    exec(success, error, SERVICE, 'closeCamera', []);
+};
+
 exports.clearEmployees = function (success, error) {
     exec(success, error, SERVICE, 'clearEmployees', []);
 };
