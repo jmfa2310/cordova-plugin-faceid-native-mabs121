@@ -1351,6 +1351,26 @@ static NSString * const kFaceIDCameraRear = @"rear";
       callbackId:command.callbackId];
 }
 
+- (void)closeCamera:(CDVInvokedUrlCommand *)command {
+    UIImagePickerController *picker = self.picker;
+
+    self.pendingCaptureCallbackId = nil;
+    self.pendingCaptureTemplate = NO;
+    self.pendingCaptureContinuous = NO;
+
+    if (!picker) {
+        [self clearManualCaptureState];
+        [self sendOK:@{@"success": @YES}
+          callbackId:command.callbackId];
+        return;
+    }
+
+    [self finishAndDismissPicker:picker completion:^{
+        [self sendOK:@{@"success": @YES}
+          callbackId:command.callbackId];
+    }];
+}
+
 - (void)confirmRegistration:(CDVInvokedUrlCommand *)command {
     NSString *message =
             [self argString:
