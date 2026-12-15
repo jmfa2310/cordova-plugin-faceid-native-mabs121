@@ -320,6 +320,25 @@ public class FaceIDPlugin extends CordovaPlugin {
                 return true;
             }
 
+            case "closeCamera": {
+                if (cameraOverlay != null) {
+                    cameraOverlay.dismissSilently();
+                    cameraOverlay = null;
+                }
+
+                clearPendingCapture();
+
+                try {
+                    JSONObject result = new JSONObject();
+                    result.put("success", true);
+                    callbackContext.success(result);
+                } catch (JSONException e) {
+                    callbackContext.error(safeMessage(e));
+                }
+
+                return true;
+            }
+
             case "clearEmployees":
                 wipeAndClearEmployees();
 
