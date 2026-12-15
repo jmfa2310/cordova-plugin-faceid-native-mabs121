@@ -2,7 +2,7 @@
 <plugin xmlns="http://apache.org/cordova/ns/plugins/1.0"
         xmlns:android="http://schemas.android.com/apk/res/android"
         id="com.company.faceidnative"
-        version="1.1.9">
+        version="1.1.10">
 
     <name>FaceIDNative</name>
     <description>Offline FaceID with PT2 protected templates, manual continuous capture, primary-face filtering, front/rear camera switching and persistent camera preference on Android and iOS.</description>
