@@ -417,6 +417,7 @@ public class FaceIDPlugin extends CordovaPlugin {
                     );
 
             JSONObject result = new JSONObject();
+            result.put("pluginVersion", "1.1.13");
             result.put("available", modelPresent);
             result.put("embeddingSize", MobileFaceNetEngine.EMBEDDING_SIZE);
             result.put("captureMode", "CAMERAX_MANUAL_CONTINUOUS");
