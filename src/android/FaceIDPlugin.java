@@ -857,90 +857,53 @@ public class FaceIDPlugin extends CordovaPlugin {
             CallbackContext callbackContext
     ) {
         /*
-         * setEmployees runs on Cordova's worker pool. OutSystems can invoke the
-         * next Client Action immediately, so the first capture used to race the
-         * employee-list update and fail before the camera opened.
+         * Open the camera immediately.
          *
-         * Run this preparation off the UI thread and wait briefly for the
-         * in-flight employee update to finish. The flag is set synchronously in
-         * execute("setEmployees"), so this also covers the case where the
-         * worker that parses employees has not started yet.
+         * Do not block camera startup on employeeTemplates being ready.
+         * OutSystems may still be finishing FaceID_SetEmployees when the
+         * user enters this flow. The actual match waits for the current
+         * employee list in matchBitmap().
          */
-        cordova.getThreadPool().execute(() -> {
+        synchronized (captureLock) {
 
-            final long deadline =
-                    SystemClock.elapsedRealtime() + 5000L;
+            if (pendingCaptureCallback != null ||
+                    cameraOverlay != null) {
 
-            while (employeesUpdateInProgress &&
-                    SystemClock.elapsedRealtime() < deadline) {
-
-                SystemClock.sleep(50L);
-            }
-
-            synchronized (captureLock) {
-
-                if (pendingCaptureCallback != null ||
-                        cameraOverlay != null) {
-
-                    callbackContext.error(
-                            "CAPTURE_ALREADY_RUNNING"
-                    );
-
-                    return;
-                }
-
-                if (employeesUpdateInProgress) {
-
-                    callbackContext.error(
-                            "EMPLOYEES_UPDATE_TIMEOUT: " +
-                            "FaceID employee list is still being updated."
-                    );
-
-                    return;
-                }
-
-                if (employeeTemplates == null ||
-                        employeeTemplates.isEmpty()) {
-
-                    callbackContext.error(
-                            "NO_EMPLOYEES_LOADED: " +
-                            "Call FaceID_SetEmployees before capture."
-                    );
-
-                    return;
-                }
-
-                pendingCaptureCallback =
-                        callbackContext;
-
-                pendingCaptureTemplate =
-                        false;
-
-                pendingCaptureContinuous =
-                        true;
-
-                pendingCaptureThreshold =
-                        threshold;
-
-                pendingCaptureMinGap =
-                        minGap;
-            }
-
-            if (cordova.hasPermission(
-                    Manifest.permission.CAMERA
-            )) {
-                openCameraOverlay();
-
-            } else {
-                cordova.getActivity().runOnUiThread(() ->
-                        cordova.requestPermission(
-                                this,
-                                CAMERA_PERMISSION_REQUEST,
-                                Manifest.permission.CAMERA
-                        )
+                callbackContext.error(
+                        "CAPTURE_ALREADY_RUNNING"
                 );
+
+                return;
             }
-        });
+
+            pendingCaptureCallback =
+                    callbackContext;
+
+            pendingCaptureTemplate =
+                    false;
+
+            pendingCaptureContinuous =
+                    true;
+
+            pendingCaptureThreshold =
+                    threshold;
+
+            pendingCaptureMinGap =
+                    minGap;
+        }
+
+        if (cordova.hasPermission(
+                Manifest.permission.CAMERA
+        )) {
+            openCameraOverlay();
+
+        } else {
+            cordova.requestPermission(
+                    this,
+                    CAMERA_PERMISSION_REQUEST,
+                    Manifest.permission.CAMERA
+            );
+        }
     }
 
     private void requestCaptureTemplate(
@@ -1421,16 +1384,35 @@ public class FaceIDPlugin extends CordovaPlugin {
             double minGap
     ) throws Exception {
 
-        ensureEngine();
-        TemplateProtector currentProtector = ensureProtector();
+        /*
+         * The camera is allowed to open before SetEmployees has completed.
+         * At capture time, wait briefly for the current employee list.
+         * This removes the first-entry race while still using the freshest
+         * templates loaded by OutSystems.
+         */
+        final long employeeDeadline =
+                SystemClock.elapsedRealtime() + 5000L;
 
-        List<EmployeeTemplate> templates = employeeTemplates;
+        List<EmployeeTemplate> templates =
+                employeeTemplates;
+
+        while ((employeesUpdateInProgress ||
+                templates == null ||
+                templates.isEmpty()) &&
+                SystemClock.elapsedRealtime() < employeeDeadline) {
+
+            SystemClock.sleep(50L);
+            templates = employeeTemplates;
+        }
 
         if (templates == null || templates.isEmpty()) {
             throw new IllegalStateException(
-                    "NO_EMPLOYEES_LOADED: Call FaceID_SetEmployees first."
+                    "NO_EMPLOYEES_LOADED: FaceID employee list was not ready within 5 seconds."
             );
         }
+
+        ensureEngine();
+        TemplateProtector currentProtector = ensureProtector();
 
         Bitmap faceCrop = detectAndCropSingleFace(bitmap);
         float[] currentEmbedding = null;
